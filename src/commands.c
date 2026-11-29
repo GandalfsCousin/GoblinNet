@@ -32,6 +32,9 @@ void proccess_command(char* cmd, UserInfo* userInfo)
         command_host(cmdc, cmdv, userInfo);
     } else if (strcmp(cmdv[0], "join") == 0) {
         connect_to_server(cmdc, cmdv);
+    } else if (strcmp(cmdv[0], "voice") == 0) {
+        // Audio
+        record_audio();
     } else {
         // bad
         fprintf(stdout, "Please enter a valid command, or help for list of commands.\n");

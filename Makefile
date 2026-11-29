@@ -1,5 +1,6 @@
 CC=gcc
 CFLAGS=-Wall -Wextra -pedantic -std=gnu99 -pthread -Iinclude
+LDLIBS = -lasound -pthread
 DEBUG=-g
 
 TARGET_NAME := goblinnet
@@ -15,7 +16,7 @@ OBJS := $(SRCS:$(SRC_DIR)/%.c=$(BUILD_DIR)/%.o)
 .PHONY: debug clean
 
 $(TARGET): $(OBJS) | $(BIN_DIR)
-	$(CC) $(CFLAGS) $^ -o $@
+	$(CC) $(CFLAGS) $^ -o $@ $(LDLIBS)
 
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@

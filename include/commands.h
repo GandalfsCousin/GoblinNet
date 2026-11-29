@@ -27,6 +27,7 @@
 
 #include "error.h"
 #include "chatroom.h"
+#include "audio.h"
 
 /// prototypes
 void proccess_command(char* cmd, UserInfo* userInfo) ;

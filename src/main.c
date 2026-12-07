@@ -20,6 +20,8 @@
 #include <signal.h>
 #include <ifaddrs.h>
 #include <stdbool.h>
+#include <poll.h>
+#include <errno.h>
 
 // Goblin net imports
 #include "error.h"
@@ -31,59 +33,73 @@
 //* Tmp, will move to other files later most likely, need a slim main
 void goblinnet_controler(UserInfo* userInfo);
 UserInfo* parse_cli(int argc, char** argv);
-char* fetch_ip();
+
 
 int main(int argc, char** argv)
 {
+    // Set up, getting frams in order 
     UserInfo* userInfo = parse_cli(argc, argv);
-    display_init();
+    struct winsize* window = display_init();
 
-    sleep(10);
+    if (window == NULL) {
+        free(userInfo);
+        display_cleanup();
+        return EXIT_FAILURE;
+    }
+
+    frame front = {.width = window->ws_col, .height = window->ws_row, .changed = false};
+    int *fMatrix = malloc(window->ws_row *  window->ws_col * sizeof(*fMatrix));
+    front.matrix = fMatrix;
+    frame back = {.width = window->ws_col, .height = window->ws_row, .changed = false};
+    int *bMatrix = malloc(window->ws_row *  window->ws_col * sizeof(*bMatrix));
+    back.matrix = bMatrix;
+
+    // Setting up poll to get char inputs read
+    struct pollfd pfd;
+    pfd.fd = STDIN_FILENO;
+    pfd.events = POLLIN;
+
+    char buffer[256];
+
+    while (true) {
+        int ret = poll(&pfd, 1, 16);
+
+        // Some error signal, can use this for resizing too
+        if (ret == -1) {
+            if (errno == EINTR) continue; // Interrupted by signal, retry
+            // Means control D works to exit safe
+            break;
+        }
+
+        // Poll returns valid information
+        if (ret > 0 && (pfd.revents & POLLIN)) {
+            // input so command in
+
+            ssize_t bytes_read = read(STDIN_FILENO, buffer, sizeof(buffer) - 1);
+
+            if (bytes_read > 0) {
+                // Okay, this is where to actually use the command, will do it like BTOP
+                // where you have single letters to do certain tasks
+
+                buffer[bytes_read] = '\0';
+
+                if (strcmp(buffer, "q") == 0) {
+                    break;
+                }
+                
+
+            } else {
+                break;
+            }
+
+        }
+
+    }
+
     display_cleanup();
     free(userInfo);
     return EXIT_OK;
 }
-
-
-
-
-
-//! Can optimise code below by parsing execute command pointer and concat both controllers
-
-
-/**
- * Conbtroller for non-chatroom interation
- * @param userInfo Information struct
- */
-void goblinnet_controler(UserInfo* userInfo) 
-{
-    while (true) {
-        // Get input
-        char input[256];
-        fprintf(stdout, "> ");
-
-        if (fgets(input, sizeof(input), stdin) != NULL) {
-            char* endPtr = strchr(input, '\n'); 
-            if (endPtr == NULL) {
-                // Not new line so buffer overun
-                fprintf(stdout, "Message is too long.\n");
-                fflush(stdout);
-                int c;
-                while ((c = getchar()) != '\n' && c != EOF) { } // purge all stdin
-                continue;
-            } else {
-                // Replace new line to truncate input and proccess
-                *endPtr = '\0';
-                proccess_command(input, userInfo);
-            }
-        } else {
-            // Some error, should be fine to reloop?
-            continue;
-        }
-    }
-}
-
-
 
 
 /**
@@ -115,33 +131,4 @@ UserInfo* parse_cli(int argc, char** argv)
     }
 
     return userInfo;
-}
-
-
-/**
- * Simple function to grab users IP for connections
- * * MOVE OUT OF MAIN LATER maybe?
- * @returns Public IP of the user
- */
-char* fetch_ip()
-{ 
-    struct ifaddrs *addrs, *tmp;
-    getifaddrs(&addrs);
-    tmp = addrs;
-    char* publicIP;
-
-    while (tmp) 
-    {
-        // Find public address
-        if (tmp->ifa_addr && tmp->ifa_addr->sa_family == AF_INET)
-        {
-            struct sockaddr_in *pAddr = (struct sockaddr_in *)tmp->ifa_addr;
-            if (strcmp(tmp->ifa_name, "eth0") == 0) {
-                publicIP = inet_ntoa(pAddr->sin_addr);
-            }
-        }
-        tmp = tmp->ifa_next;
-    }
-    freeifaddrs(addrs);
-    return publicIP;
 }

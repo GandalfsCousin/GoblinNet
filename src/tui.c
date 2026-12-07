@@ -14,17 +14,18 @@
 #define ANSI_CYAN       "\033[36m"
 #define ANSI_WHITE      "\033[37m"
 #define ANSI_RESET      "\033[0m"
+#define ANSI_BOLD       "\033[1m"
 
 
 static struct winsize win;
 static struct termios original;
 
-int display_init()
+struct winsize* display_init()
 {
     struct termios settings;
 
     if (tcgetattr(STDIN_FILENO, &original) == -1)
-        return -1;
+        return NULL;
 
     settings = original;
 
@@ -34,7 +35,7 @@ int display_init()
     settings.c_cc[VTIME] = 0;
 
     if (tcsetattr(STDIN_FILENO, TCSAFLUSH, &settings) == -1)
-        return -1;
+        return NULL;
 
     printf("\033[2J");    // Clear screen
     printf("\033[H");     // Cursor to home (0,0)
@@ -48,7 +49,7 @@ int display_init()
 
     main_menu(&win);
 
-    return 0;
+    return &win;
 }
 
 void display_cleanup()
@@ -65,6 +66,27 @@ void display_cleanup()
 static void main_menu(struct winsize* win)
 {
     top_banner(win);
+
+    printf("\n");
+
+    commands(win);
+
+    fflush(stdout);
+}
+
+static void commands(struct winsize* win)
+{
+    (void) win;
+
+    printf("\033[%d;%dH", 8, 6);
+    printf(ANSI_BOLD "H" ANSI_RESET "ost.");
+    printf("\033[%d;%dH", 10, 6);
+    printf(ANSI_BOLD "J" ANSI_RESET "oin.");
+    printf("\033[%d;%dH", 12, 6);
+    printf(ANSI_BOLD "V" ANSI_RESET "oice.");
+    printf("\033[%d;%dH", 14, 6);
+    printf(ANSI_BOLD "Q" ANSI_RESET "uit.");
+
 }
 
 static void top_banner(struct winsize* win)
@@ -86,6 +108,7 @@ static void top_banner(struct winsize* win)
         printf("\033[%d;%dH", i+1, start);
         printf("%s", banner[i]);
     }
+    printf(ANSI_RESET "\n");
 
     fflush(stdout);
 }

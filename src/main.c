@@ -36,18 +36,20 @@ char* fetch_ip();
 int main(int argc, char** argv)
 {
     UserInfo* userInfo = parse_cli(argc, argv);
-    display_goblin();
-    fprintf(stdout, "Welcome to Goblin Net\n");
-    fprintf(stdout, "Type 'help' for commands\n");
-    fprintf(stdout, "sunt insecta in cute mea\n");
-    // Should hold user for majorit of time 
-    goblinnet_controler(userInfo);
+    display_init();
 
+    sleep(10);
+    display_cleanup();
     free(userInfo);
     return EXIT_OK;
 }
 
+
+
+
+
 //! Can optimise code below by parsing execute command pointer and concat both controllers
+
 
 /**
  * Conbtroller for non-chatroom interation

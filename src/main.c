@@ -48,11 +48,17 @@ int main(int argc, char** argv)
     }
 
     frame front = {.width = window->ws_col, .height = window->ws_row, .changed = false};
-    int *fMatrix = malloc(window->ws_row *  window->ws_col * sizeof(*fMatrix));
-    front.matrix = fMatrix;
+    front.matrix = malloc(front.height * sizeof(char*));
+    for (int i = 0; i < front.height; i++) {
+        front.matrix[i] = malloc(front.width * sizeof(char));
+        memset(front.matrix[i], ' ', front.width);
+    }
     frame back = {.width = window->ws_col, .height = window->ws_row, .changed = false};
-    int *bMatrix = malloc(window->ws_row *  window->ws_col * sizeof(*bMatrix));
-    back.matrix = bMatrix;
+    back.matrix = malloc(back.height * sizeof(char*));
+    for (int i = 0; i < back.height; i++) {
+        back.matrix[i] = malloc(back.width * sizeof(char));
+        memset(back.matrix[i], ' ', back.width);
+    }
 
     // Setting up poll to get char inputs read
     struct pollfd pfd;
@@ -60,6 +66,9 @@ int main(int argc, char** argv)
     pfd.events = POLLIN;
 
     char buffer[256];
+
+    load_top_banner(&back);
+    load_commands(&back);
 
     while (true) {
         int ret = poll(&pfd, 1, 16);
@@ -92,7 +101,10 @@ int main(int argc, char** argv)
                 break;
             }
 
-        }
+        } 
+
+        // Update the tui
+        update_display(&front, &back);
 
     }
 

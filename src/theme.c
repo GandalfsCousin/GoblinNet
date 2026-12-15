@@ -34,13 +34,22 @@
     .name = "Nordic Pine" \
 }
 
+#define THEME_VOLCANIC { \
+    .background = "\033[48;2;38;24;23m", \
+    .banner = "\033[38;2;255;158;100m", \
+    .text = "\033[38;2;230;201;168m", \
+    .border = "\033[38;2;164;74;66m", \
+    .name = "Volcanic" \
+}
+
 // BUILD THEME LIST
 
 Theme themeList[] = {
     THEME_DEFAULT,
     THEME_TOKYO_NEON,
     THEME_GRUVBOX,
-    THEME_NORDIC_PINE
+    THEME_NORDIC_PINE,
+    THEME_VOLCANIC
 };
 
 // THEME SETTINGS

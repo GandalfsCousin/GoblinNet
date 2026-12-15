@@ -73,9 +73,11 @@ int main(int argc, char** argv)
 
     load_top_banner(&back);
     load_commands(&back);
+    load_boarder(&back);
+    load_theme_name(&back);
 
     while (true) {
-        int ret = poll(&pfd, 1, 16);
+        int ret = poll(&pfd, 1, 12);
 
         // Some error signal, can use this for resizing too
         if (ret == -1) {
@@ -105,8 +107,8 @@ int main(int argc, char** argv)
                     break;
                 } else if (strncmp(buffer, "v", 1) == 0) {
                     break;
-                } else if (strncmp(buffer, "c", 1) == 0) {
-                    change_colour_top_banner(&back);
+                } else if (strncmp(buffer, "t", 1) == 0) {
+                    change_theme(&back);
                 }
                 
 

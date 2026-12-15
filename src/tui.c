@@ -4,21 +4,6 @@
 
 #include "tui.h"
 
-// Colours
-#define ANSI_BLACK      "\033[30m"
-#define ANSI_RED        "\033[31m"
-#define ANSI_GREEN      "\033[32m"
-#define ANSI_YELLOW     "\033[33m"
-#define ANSI_BLUE       "\033[34m"
-#define ANSI_MAGENTA    "\033[35m"
-#define ANSI_CYAN       "\033[36m"
-#define ANSI_WHITE      "\033[37m"
-#define ANSI_RESET      "\033[0m"
-#define ANSI_BOLD       "\033[1m"
-
-char* colours[] = {ANSI_BLACK, ANSI_RED, ANSI_GREEN, ANSI_YELLOW, ANSI_BLUE, ANSI_MAGENTA, ANSI_CYAN};
-pallet COLOUR_BANNER = {.colours = colours, .nColours = 7, .curColour = ANSI_GREEN, .curColourI = 2};
-
 static struct winsize win;
 static struct termios original;
 
@@ -76,6 +61,14 @@ void update_display(frame* front, frame* back)
         return;
     }
 
+    cell lastCell = {
+        .fg = NULL,
+        .bg = NULL,
+        .bold = false,
+        .italic = false,
+        .underline = false
+    };
+
     // safely assume they are same size
     for (int i = 0; i < back->height; i++) {
         for (int j = 0; j < back->width; j++) {
@@ -85,9 +78,10 @@ void update_display(frame* front, frame* back)
                 // moves to location
                 printf("\033[%d;%dH", i + 1, j + 1);
                 // prints commands
-                if (!cmdscmp()) {
+                if (!cmdscmp(&lastCell, backCell)) {
                     format(backCell);
-                }
+                    lastCell = *backCell;
+                } 
                 // prints char
                 printf("%c", backCell->c);
                 frontCell->c = backCell->c;
@@ -107,8 +101,20 @@ void update_display(frame* front, frame* back)
 
 bool cellcmp(cell* c1, cell* c2)
 {
-    if (c1->c != c2->c ||
-        c1->bold != c2->bold ||
+    if (c1->c != c2->c) {
+        return false;
+    }
+
+    return cmdscmp(c1, c2);
+}
+
+bool cmdscmp(cell* c1, cell* c2)
+{
+    if (!c1->fg || !c1->bg || !c2->fg || !c2->bg){
+        return false;
+    }
+
+    if (c1->bold != c2->bold ||
         c1->italic != c2->italic ||
         c1->underline != c2->underline)
     {
@@ -122,14 +128,16 @@ bool cellcmp(cell* c1, cell* c2)
     return true;
 }
 
-bool cmdscmp()
-{
-    return false;
-}
-
 cell default_cell()
 {
-    cell tmp = {.c = ' ', .fg = "\033[39m", .bg = "\033[49m", .bold = false, .italic = false, .underline = false};
+    cell tmp = {
+        .c = ' ', 
+        .fg = THEMES.curTheme.text, 
+        .bg = THEMES.curTheme.background, 
+        .bold = false, 
+        .italic = false, 
+        .underline = false
+    };
     return tmp;
 }
 
@@ -138,15 +146,32 @@ void format(cell* c)
     printf("%s", c->fg);
     printf("%s", c->bg);
 
-    if (c->bold) {
-        printf("\033[1m");
+    printf(c->bold ? "\033[1m" : "\033[22m");
+    printf(c->italic ? "\033[3m" : "\033[23m");
+    printf(c->underline ? "\033[4m" : "\033[24m");
+}
+
+
+// RESTRICTED TO BE CHANGED ON HOME SCREEN
+void change_theme(frame* frame)
+{
+    THEMES.curThemeIndex = (THEMES.curThemeIndex + 1) % THEMES.numThemes;
+    THEMES.curTheme = THEMES.themeList[THEMES.curThemeIndex];
+
+    // Update ALL background colours
+    for (int i = 0; i < frame->height; i++) {
+        for (int j = 0; j < frame->width; j++) {
+            cell* cCell = &frame->matrix[i][j];
+            cCell->bg = THEMES.curTheme.background;
+        }
     }
-    if (c->italic) {
-        printf("\033[3m");
-    }
-    if (c->underline) {
-        printf("\033[4m");
-    }
+
+    load_boarder(frame);
+    load_top_banner(frame);
+    load_commands(frame);
+    load_theme_name(frame);
+
+    frame->changed = true;
 }
 
 // Load the top banner into the frame
@@ -171,20 +196,14 @@ void load_top_banner(frame* frame)
 
     for (int i = 0; i < 5; i++) {
         for (size_t j = 0; j < strlen(banner[i]); j++) {
-            cell* cellPtr = &frame->matrix[i + 1][start + j];
+            cell* cellPtr = &frame->matrix[i + 3][start + j];
             cellPtr->c = banner[i][j];
-            cellPtr->fg = COLOUR_BANNER.curColour;
+            cellPtr->fg = THEMES.curTheme.banner;
+            cellPtr->bold = true;
         }
     }
 
     frame->changed = true;
-}
-
-void change_colour_top_banner(frame* frame)
-{
-    COLOUR_BANNER.curColourI = (COLOUR_BANNER.curColourI + 1) % COLOUR_BANNER.nColours;
-    COLOUR_BANNER.curColour = COLOUR_BANNER.colours[COLOUR_BANNER.curColourI];
-    load_top_banner(frame);
 }
 
 
@@ -201,5 +220,80 @@ void load_commands(frame* frame)
         for (size_t j = 0; j < strlen(cmds[i]); j++) {
             frame->matrix[2*i + 10][9 + j].c = cmds[i][j];
         }
+    }
+}
+
+void load_boarder(frame* frame)
+{
+    const char* side[] = {
+        "(__  _)",
+        "( _ __)",
+        "(__  _)",
+        "(_ ___)"
+    }; 
+
+    const char* topper =  ".-=~=-.";
+    const char* bottom = "`-._.-'";
+    const char* verts = "-._.-=";
+
+    int rightOffset = frame->width-7;
+
+
+    int t = 0;
+    while (t < frame->width-1) {
+        cell* TcellPtr = &frame->matrix[1][t];
+        cell* BcellPtr = &frame->matrix[frame->height-2][t];
+        TcellPtr->c = verts[t%6];
+        TcellPtr->fg = THEMES.curTheme.border;
+        BcellPtr->c = verts[t%6];
+        BcellPtr->fg = THEMES.curTheme.border;
+        t++;
+    }
+
+    for (size_t j = 0; j < strlen(topper); j++) {
+        cell* LcellPtr = &frame->matrix[0][j];
+        LcellPtr->c = topper[j];
+        LcellPtr->fg = THEMES.curTheme.border;
+        cell* RcellPtr = &frame->matrix[0][j + rightOffset];
+        RcellPtr->c = topper[j];
+        RcellPtr->fg = THEMES.curTheme.border;
+    }
+    for (size_t j = 0; j < strlen(bottom); j++) {
+        cell* LcellPtr = &frame->matrix[frame->height-1][j];
+        LcellPtr->c = bottom[j];
+        LcellPtr->fg = THEMES.curTheme.border;
+        cell* RcellPtr = &frame->matrix[frame->height-1][j + rightOffset];
+        RcellPtr->c = bottom[j];
+        RcellPtr->fg = THEMES.curTheme.border;
+    }
+    for (int i = 1; i < frame->height-1; i++) {
+        for (size_t j = 0; j < strlen(side[i % 4]); j++) {
+            cell* cellPtr = &frame->matrix[i][j];
+            cellPtr->c = side[i % 4][j];
+            cellPtr->fg = THEMES.curTheme.border;
+        }
+        for (size_t j = 0; j < strlen(side[i % 4]); j++) {
+            cell* cellPtr = &frame->matrix[i][j+rightOffset];
+            cellPtr->c = side[i % 4][j];
+            cellPtr->fg = THEMES.curTheme.border;
+        }
+    }
+
+}
+
+void load_theme_name(frame* frame)
+{
+    char name[128]; 
+    snprintf(name, sizeof(name), "<Theme: %s>", THEMES.curTheme.name);
+
+    size_t visible_len = strlen(name);
+
+    int rightOffset = frame->width - 10;
+    int start = rightOffset - visible_len;
+
+    for (size_t j = 0; j < visible_len; j++) {
+        cell* cellPtr = &frame->matrix[frame->height-2][j+start];
+        cellPtr->c = name[j];
+        cellPtr->fg = THEMES.curTheme.border;
     }
 }

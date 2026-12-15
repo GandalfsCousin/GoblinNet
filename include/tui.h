@@ -1,5 +1,5 @@
 /// @file tui.h
-/// @author Callum Smith
+/// @author Alexander Wallace, Callum Smith
 
 #ifndef TUI_H
 #define TUI_H
@@ -11,6 +11,7 @@
 #include <sys/ioctl.h>
 #include <string.h>
 #include <stdlib.h>
+#include "theme.h"
 
 // So we have two structs, a front and back, this can be thought of current frame and next frame,
 // To save on writing each frame from scratch, we have a flag to know if there has been a change, and
@@ -43,11 +44,13 @@ struct winsize* display_init();
 void display_cleanup();
 void update_display(frame*, frame*);
 bool cellcmp(cell*, cell*);
-bool cmdscmp();
+bool cmdscmp(cell*, cell*);
 cell default_cell();
 void format(cell*);
+void change_theme(frame*);
 void load_top_banner(frame*);
-void change_colour_top_banner(frame*);
 void load_commands(frame*);
+void load_boarder(frame*);
+void load_theme_name(frame*);
 
 #endif

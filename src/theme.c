@@ -42,6 +42,22 @@
     .name = "Volcanic" \
 }
 
+#define THEME_DUNE { \
+    .background = "\033[48;2;232;213;181m", \
+    .banner = "\033[38;2;130;65;32m", \
+    .text = "\033[38;2;48;35;24m", \
+    .border = "\033[38;2;157;105;62m", \
+    .name = "Dune" \
+}
+
+#define THEME_PORCELAIN { \
+    .background = "\033[48;2;240;238;233m", \
+    .banner = "\033[38;2;105;55;91m", \
+    .text = "\033[38;2;35;31;32m", \
+    .border = "\033[38;2;135;91;112m", \
+    .name = "Porcelain" \
+}
+
 // BUILD THEME LIST
 
 Theme themeList[] = {
@@ -49,7 +65,9 @@ Theme themeList[] = {
     THEME_TOKYO_NEON,
     THEME_GRUVBOX,
     THEME_NORDIC_PINE,
-    THEME_VOLCANIC
+    THEME_VOLCANIC,
+    THEME_DUNE,
+    THEME_PORCELAIN
 };
 
 // THEME SETTINGS

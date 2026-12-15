@@ -218,7 +218,9 @@ void load_commands(frame* frame)
 
     for (int i = 0; i < 4; i++) {
         for (size_t j = 0; j < strlen(cmds[i]); j++) {
-            frame->matrix[2*i + 10][9 + j].c = cmds[i][j];
+            cell* cellPtr = &frame->matrix[2*i + 10][9 + j];
+            cellPtr->c = cmds[i][j];
+            cellPtr->fg = THEMES.curTheme.text;
         }
     }
 }

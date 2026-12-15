@@ -48,16 +48,20 @@ int main(int argc, char** argv)
     }
 
     frame front = {.width = window->ws_col, .height = window->ws_row, .changed = false};
-    front.matrix = malloc(front.height * sizeof(char*));
+    front.matrix = malloc(front.height * sizeof(cell*));
     for (int i = 0; i < front.height; i++) {
-        front.matrix[i] = malloc(front.width * sizeof(char));
-        memset(front.matrix[i], ' ', front.width);
+        front.matrix[i] = malloc(front.width * sizeof(cell));
+        for (int j = 0; j < front.width; j++) {
+            front.matrix[i][j] = default_cell();
+        }
     }
     frame back = {.width = window->ws_col, .height = window->ws_row, .changed = false};
-    back.matrix = malloc(back.height * sizeof(char*));
+    back.matrix = malloc(back.height * sizeof(cell*));
     for (int i = 0; i < back.height; i++) {
-        back.matrix[i] = malloc(back.width * sizeof(char));
-        memset(back.matrix[i], ' ', back.width);
+        back.matrix[i] = malloc(back.width * sizeof(cell));
+        for (int j = 0; j < back.width; j++) {
+            back.matrix[i][j]  = default_cell();
+        }
     }
 
     // Setting up poll to get char inputs read
@@ -92,8 +96,17 @@ int main(int argc, char** argv)
 
                 buffer[bytes_read] = '\0';
 
-                if (strcmp(buffer, "q") == 0) {
+                // due to update multiple letters can come in at once, just take first
+                if (strncmp(buffer, "q", 1) == 0) {
                     break;
+                } else if (strncmp(buffer, "h", 1) == 0) {
+                    break;
+                } else if (strncmp(buffer, "j", 1) == 0) {
+                    break;
+                } else if (strncmp(buffer, "v", 1) == 0) {
+                    break;
+                } else if (strncmp(buffer, "c", 1) == 0) {
+                    change_colour_top_banner(&back);
                 }
                 
 

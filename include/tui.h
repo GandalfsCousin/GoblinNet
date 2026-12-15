@@ -10,23 +10,44 @@
 #include <stdio.h>
 #include <sys/ioctl.h>
 #include <string.h>
+#include <stdlib.h>
 
 // So we have two structs, a front and back, this can be thought of current frame and next frame,
 // To save on writing each frame from scratch, we have a flag to know if there has been a change, and
 // just update differnt pixels from back and front to back
 
+typedef struct {
+    char    c;
+    char*   fg;
+    char*   bg;
+    bool    bold;
+    bool    italic;
+    bool    underline;
+} cell;
 
 typedef struct {
-    char** matrix;
-    int width;
-    int height;
-    bool changed;
+    cell**  matrix;
+    int     width;
+    int     height;
+    bool    changed;
 } frame;
+
+typedef struct {
+    char**  colours;
+    int     nColours;
+    int     curColourI;
+    char*   curColour;
+} pallet;
 
 struct winsize* display_init();
 void display_cleanup();
 void update_display(frame*, frame*);
-void load_top_banner(frame* frame);
-void load_commands(frame* frame);
+bool cellcmp(cell*, cell*);
+bool cmdscmp();
+cell default_cell();
+void format(cell*);
+void load_top_banner(frame*);
+void change_colour_top_banner(frame*);
+void load_commands(frame*);
 
 #endif

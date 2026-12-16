@@ -31,18 +31,17 @@
 
 // Prototypes 
 //* Tmp, will move to other files later most likely, need a slim main
-void goblinnet_controler(UserInfo* userInfo);
-UserInfo* parse_cli(int argc, char** argv);
+char* parse_cli(int argc, char** argv);
 
 
 int main(int argc, char** argv)
 {
     // Set up, getting frams in order 
-    UserInfo* userInfo = parse_cli(argc, argv);
+    char* userName = parse_cli(argc, argv);
+    (void) userName;
     struct winsize* window = display_init();
 
     if (window == NULL) {
-        free(userInfo);
         display_cleanup();
         return EXIT_FAILURE;
     }
@@ -124,7 +123,6 @@ int main(int argc, char** argv)
     }
 
     display_cleanup();
-    free(userInfo);
     return EXIT_OK;
 }
 
@@ -136,7 +134,7 @@ int main(int argc, char** argv)
  * @param argv vector of string pointers for command arguments
  * @returns updated UserInfo with name if given
  */
-UserInfo* parse_cli(int argc, char** argv)
+char* parse_cli(int argc, char** argv)
 {
     int MINAGRS = 1;
     int MAXARGS = 3;
@@ -145,17 +143,16 @@ UserInfo* parse_cli(int argc, char** argv)
         exit_usage_error();
     }
 
-    UserInfo* userInfo = malloc(sizeof(UserInfo));
-    userInfo->name = "User";
+    char* userName = "User";
 
     if (argc != 1) {
         if (strcmp("--name", argv[1]) == 0 && argc == 3) {
-            userInfo->name = argv[2];
+            userName = argv[2];
         } else {
             // gibberish command
             exit_usage_error();
         }
     }
 
-    return userInfo;
+    return userName;
 }

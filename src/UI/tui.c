@@ -99,6 +99,7 @@ void update_display(frame* front, frame* back)
 
 }
 
+
 bool cellcmp(cell* c1, cell* c2)
 {
     if (c1->c != c2->c) {
@@ -107,6 +108,7 @@ bool cellcmp(cell* c1, cell* c2)
 
     return cmdscmp(c1, c2);
 }
+
 
 bool cmdscmp(cell* c1, cell* c2)
 {
@@ -128,6 +130,7 @@ bool cmdscmp(cell* c1, cell* c2)
     return true;
 }
 
+
 cell default_cell()
 {
     cell tmp = {
@@ -140,6 +143,7 @@ cell default_cell()
     };
     return tmp;
 }
+
 
 void format(cell* c)
 {
@@ -173,6 +177,8 @@ void change_theme(frame* frame)
 
     frame->changed = true;
 }
+
+//////////// MAIN MENU ////////////
 
 // Load the top banner into the frame
 void load_top_banner(frame* frame)

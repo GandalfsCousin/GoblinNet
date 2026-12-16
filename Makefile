@@ -1,3 +1,4 @@
+
 CC=gcc
 CFLAGS=-Wall -Wextra -pedantic -std=gnu99 -pthread -Iinclude
 DEBUG=-g
@@ -8,8 +9,9 @@ BUILD_DIR   := build
 BIN_DIR     := bin
 
 TARGET := $(BIN_DIR)/$(TARGET_NAME)
-SRCS := $(wildcard $(SRC_DIR)/*.c)
-OBJS := $(SRCS:$(SRC_DIR)/%.c=$(BUILD_DIR)/%.o)
+
+SRCS := $(shell find $(SRC_DIR) -type f -name '*.c')
+OBJS := $(patsubst $(SRC_DIR)/%.c,$(BUILD_DIR)/%.o,$(SRCS))
 
 .DEFAULT_GOAL := $(TARGET)
 .PHONY: debug clean
@@ -17,7 +19,8 @@ OBJS := $(SRCS:$(SRC_DIR)/%.c=$(BUILD_DIR)/%.o)
 $(TARGET): $(OBJS) | $(BIN_DIR)
 	$(CC) $(CFLAGS) $^ -o $@
 
-$(BUILD_DIR)/%.o: $(SRC_DIR)/%.c | $(BUILD_DIR)
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
+	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD_DIR):

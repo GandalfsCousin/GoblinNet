@@ -12,6 +12,14 @@
 #include <string.h>
 #include <stdlib.h>
 #include "theme.h"
+#include "textchat.h"
+
+typedef enum {
+    SCREEN_MAIN_MENU,
+    SCREEN_HOST,
+    SCREEN_JOIN,
+    SCREEN_CHAT
+} Screen;
 
 // So we have two structs, a front and back, this can be thought of current frame and next frame,
 // To save on writing each frame from scratch, we have a flag to know if there has been a change, and
@@ -48,9 +56,13 @@ bool cmdscmp(cell*, cell*);
 cell default_cell();
 void format(cell*);
 void change_theme(frame*);
+void clear_frame(frame*);
+void render_screen(Screen, frame*);
 void load_top_banner(frame*);
 void load_commands(frame*);
 void load_boarder(frame*);
 void load_theme_name(frame*);
+void load_chat_border(frame*);
+void load_main_chatbox(frame*, TextBox*);
 
 #endif

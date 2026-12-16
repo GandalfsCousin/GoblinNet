@@ -25,9 +25,9 @@
 
 // Goblin net imports
 #include "error.h"
-#include "chatroom.h"
-#include "commands.h"
 #include "tui.h"
+#include "host.h"
+#include "join.h"
 
 // Prototypes 
 //* Tmp, will move to other files later most likely, need a slim main
@@ -38,7 +38,6 @@ int main(int argc, char** argv)
 {
     // Set up, getting frams in order 
     char* userName = parse_cli(argc, argv);
-    (void) userName;
     struct winsize* window = display_init();
 
     if (window == NULL) {
@@ -70,10 +69,7 @@ int main(int argc, char** argv)
 
     char buffer[256];
 
-    load_top_banner(&back);
-    load_commands(&back);
-    load_boarder(&back);
-    load_theme_name(&back);
+    render_screen(SCREEN_MAIN_MENU, &back);
 
     while (true) {
         int ret = poll(&pfd, 1, 12);
@@ -101,9 +97,12 @@ int main(int argc, char** argv)
                 if (strncmp(buffer, "q", 1) == 0) {
                     break;
                 } else if (strncmp(buffer, "h", 1) == 0) {
-                    break;
+                    // Host Command
+                    host_establish_chat(userName, &front, &back);
+                    render_screen(SCREEN_MAIN_MENU, &back); // force back into main mode
                 } else if (strncmp(buffer, "j", 1) == 0) {
-                    break;
+                    join_establish_chat(userName, &front, &back);
+                    render_screen(SCREEN_MAIN_MENU, &back); // force back into main mode
                 } else if (strncmp(buffer, "v", 1) == 0) {
                     break;
                 } else if (strncmp(buffer, "t", 1) == 0) {

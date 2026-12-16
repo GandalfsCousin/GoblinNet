@@ -178,6 +178,41 @@ void change_theme(frame* frame)
     frame->changed = true;
 }
 
+void clear_frame(frame* frame)
+{
+    for (int i = 0; i < frame->height; i++) {
+        for (int j = 0; j < frame->width; j++) {
+            cell tmp = default_cell();
+            frame->matrix[i][j] = tmp;
+        }
+    }
+    frame->changed = true;
+}
+
+void render_screen(Screen screen, frame* back)
+{
+    clear_frame(back);
+
+    switch (screen) {
+        case SCREEN_MAIN_MENU:
+            load_boarder(back);
+            load_top_banner(back);
+            load_commands(back);
+            load_theme_name(back);
+            break;
+
+        case SCREEN_HOST:
+            break;
+
+        case SCREEN_JOIN:
+            break;
+
+        case SCREEN_CHAT:
+            load_chat_border(back);
+            break;
+    }
+}
+
 //////////// MAIN MENU ////////////
 
 // Load the top banner into the frame
@@ -229,6 +264,8 @@ void load_commands(frame* frame)
             cellPtr->fg = THEMES.curTheme.text;
         }
     }
+
+    frame->changed = true;
 }
 
 void load_boarder(frame* frame)
@@ -287,6 +324,8 @@ void load_boarder(frame* frame)
         }
     }
 
+    frame->changed = true;
+
 }
 
 void load_theme_name(frame* frame)
@@ -304,4 +343,77 @@ void load_theme_name(frame* frame)
         cellPtr->c = name[j];
         cellPtr->fg = THEMES.curTheme.border;
     }
+
+    frame->changed = true;
+}
+
+
+//////////// CHAT MENU ////////////
+
+void load_chat_border(frame* frame)
+{
+    int w = frame->width;
+    int h = frame->height;
+
+    char* colour = THEMES.curTheme.border;
+
+    for (int y = 0; y < h; y++) {
+        frame->matrix[y][0].c = '|';
+        frame->matrix[y][w-1].c = '|';
+
+        frame->matrix[y][0].fg = colour;
+        frame->matrix[y][w-1].fg = colour;
+    }
+
+    for (int x = 0; x < w; x++) {
+        frame->matrix[0][x].c = '~';
+        frame->matrix[0][x].fg = colour;
+
+        frame->matrix[h-1][x].c = '~';
+        frame->matrix[h-1][x].fg = colour;
+    }
+
+    frame->matrix[0][0].c = '+';
+    frame->matrix[0][w-1].c = '+';
+    frame->matrix[h-1][0].c = '+';
+    frame->matrix[h-1][w-1].c = '+';
+
+    frame->changed = true;
+}
+
+void load_main_chatbox(frame* frame, TextBox* box)
+{
+    if (box->size == 0) return;
+
+    int index = (box->tail - 1 + box->maxSize) % box->maxSize;
+
+    int line = 2;
+    int w = frame->width - 4;
+
+    int messageLen = strlen(box->text[index]);
+    int userLen = strlen(box->users[index]) + 2;
+    int totalLen = messageLen + userLen;
+
+    int lines = (totalLen + w - 1) / w;
+
+    size_t len = totalLen + 1;
+    char* message = malloc(len);
+
+    if (!message) return;
+
+    snprintf(message, len, "%s> %s",
+        box->users[index],
+        box->text[index]);
+
+    for (int i = 0; i < lines; i++) {
+        for (int j = 0; j < w; j++) {
+            int index = i * w + j;
+
+            frame->matrix[i + line][j + 2].c =
+                (index < totalLen) ? message[index] : ' ';
+        }
+    }
+
+    free(message);
+    frame->changed = true;
 }

@@ -430,3 +430,45 @@ void load_main_chatbox(frame* frame, TextBox* box)
     free(message);
     frame->changed = true;
 }
+
+void render_input_box(frame* frame, char* input, int boxWidth, int y, int x, bool cursor)
+{
+    int width = (frame->width - x - 2 < boxWidth)
+          ? frame->width - x - 2
+          : boxWidth;
+
+    // toaccount for the cursor
+    width--;
+
+    char* colour = THEMES.curTheme.text;
+
+    // Clear the input line
+    for (int i = 0; i < width+1; i++) {
+        frame->matrix[y][x + i].c = ' ';
+    }
+
+    // Draw current input
+    int len = strlen(input);
+
+    // first, find how many chars to show
+    int offset = (width < len)
+          ? len - width
+          : 0;
+
+
+    for (int i = 0; i < len && i < width; i++) {
+        frame->matrix[y][x + i].c = input[i + offset];
+        frame->matrix[y][x + i].fg = colour;
+    }
+
+    int cIndex = (width < len)
+          ? width
+          : len;
+
+    if (cursor) {
+        frame->matrix[y][x + cIndex].c = '|';
+        frame->matrix[y][x + cIndex].fg = colour;
+    }
+
+    frame->changed = true;
+}

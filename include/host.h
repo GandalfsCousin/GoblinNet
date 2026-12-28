@@ -14,6 +14,12 @@
 #include "tcpconnections.h"
 
 
+typedef enum {
+    CHAT_COMMAND,
+    CHAT_TYPING
+} ChatMode;
+
+
 /// Struct holding all information related to the user
 typedef struct {
     int uid;

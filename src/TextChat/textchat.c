@@ -9,7 +9,7 @@ TextBox* create_textbox()
     box->maxSize = 50;
     box->size = 0;
 
-    char** messages = calloc(box->maxSize, sizeof(Message*));
+    Message* messages = calloc(box->maxSize, sizeof(Message));
     
     box->messages = messages;
 
@@ -37,4 +37,3 @@ void add_message(TextBox* box, char* message, char* user)
     box->tail = (box->tail + 1) % box->maxSize;
     box->size++;
 }
-

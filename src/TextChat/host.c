@@ -43,12 +43,18 @@ void host_controller(ChatInfo* chatroom, frame* front, frame* back)
     // get chatbox
     TextBox* history = create_textbox();
 
+    ChatMode mode = CHAT_COMMAND;
+
+    char input[256] = {0};
+    size_t inputLen = 0;
+
+    int cusorClock = 0;
+    bool cursor = false;
+
     // Setting up poll to get char inputs read
     struct pollfd pfd;
     pfd.fd = STDIN_FILENO;
     pfd.events = POLLIN;
-
-    char buffer[256];
 
     while (true) {
         int ret = poll(&pfd, 1, 12);
@@ -60,42 +66,82 @@ void host_controller(ChatInfo* chatroom, frame* front, frame* back)
             break;
         }
 
-        // Poll returns valid information
+        // heyboard input
         if (ret > 0 && (pfd.revents & POLLIN)) {
-            // input so command in
+            
+            char buffer[256];
 
             ssize_t bytes_read = read(STDIN_FILENO, buffer, sizeof(buffer) - 1);
 
-            if (bytes_read > 0) {
-                // Okay, this is where to actually use the command, will do it like BTOP
-                // where you have single letters to do certain tasks
+            if (bytes_read <= 0) break;
+            
+            buffer[bytes_read] = '\0';
 
-                buffer[bytes_read] = '\0';
+            char c = buffer[0];
 
-                // any incoming messages?
-                // forward to others & display in back 
-
-                // Update display
-
-                add_message(history, buffer, "Csmit863");
-
-                if (strncmp(buffer, "q", 1) == 0) {
-                    close_listening_port(chatroom->serverFD);
+            if (mode == CHAT_COMMAND) {
+                if (c == '\n' || c == '\r') {
+                    mode = CHAT_TYPING;
+                    inputLen = 0;
+                    input[0] = '\0';
+                }
+                else if (c == 'q') {
+                    // EXIT
                     break;
-                } 
+                }
+            } else if (mode == CHAT_TYPING) {
+                if (c == '\n' || c == '\r') {
+                    // Exit chat and send message
+                    if (inputLen > 0) {
+                        add_message(history, input, chatroom->hostID->name);
 
-            } else {
-                break;
+                        // Send message to connected clients here
+                    }
+
+                    inputLen = 0;
+                    input[0] = '\0';
+
+                    // clear buffer
+                    render_input_box(back, input, back->width-2, back->height - 2, 2, false);
+
+                    mode = CHAT_COMMAND;
+                }
+                else if (c == 127 || c == '\b') {
+
+                    if (inputLen > 0) {
+                        input[--inputLen] = '\0';
+                    }
+
+                }
+                else if (inputLen < sizeof(input) - 1) {
+
+                    input[inputLen++] = c;
+                    input[inputLen] = '\0';
+
+                }
+            
             }
-
+            
         } 
 
         // process_connections(chatroom->serverFD);
 
-        // Update the tui
+        // Update chat history
         load_main_chatbox(back, history);
+
+        // Render current input if typing
+        if (mode == CHAT_TYPING) {
+            render_input_box(back, input, back->width-2, back->height - 2, 2, cursor);
+        }
+
         update_display(front, back);
 
+        cusorClock++;
+        if (cusorClock >= 80) {
+            cursor = !cursor;
+            cusorClock = 0;
+        }
     }
     // clean up chat room, send disconnect packet to all connected, go back to main menu.
+    close_listening_port(chatroom->serverFD);
 }

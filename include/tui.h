@@ -63,6 +63,7 @@ void load_commands(frame*);
 void load_boarder(frame*);
 void load_theme_name(frame*);
 void load_chat_border(frame*);
+void load_chat_commands(frame*);
 void load_main_chatbox(frame*, TextBox*);
 
 #endif

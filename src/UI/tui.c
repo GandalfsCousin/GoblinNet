@@ -209,6 +209,7 @@ void render_screen(Screen screen, frame* back)
 
         case SCREEN_CHAT:
             load_chat_border(back);
+            load_chat_commands(back);
             break;
     }
 }
@@ -381,6 +382,19 @@ void load_chat_border(frame* frame)
     frame->changed = true;
 }
 
+void load_chat_commands(frame* frame)
+{
+    char* colour = THEMES.curTheme.text;
+
+    char* quitCmd = "<Quit>";
+
+    frame->matrix[0][3].bold = true;
+    for (size_t i = 0; i < strlen(quitCmd); i++){
+        frame->matrix[0][i+2].c = quitCmd[i];
+        frame->matrix[0][i+2].fg = colour;
+    }
+}
+
 void load_main_chatbox(frame* frame, TextBox* box)
 {
     if (box->size == 0) return;
@@ -390,8 +404,8 @@ void load_main_chatbox(frame* frame, TextBox* box)
     int line = 2;
     int w = frame->width - 4;
 
-    int messageLen = strlen(box->text[index]);
-    int userLen = strlen(box->users[index]) + 2;
+    int messageLen = strlen(box->messages[index].message);
+    int userLen = strlen(box->messages[index].user) + 2;
     int totalLen = messageLen + userLen;
 
     int lines = (totalLen + w - 1) / w;
@@ -402,8 +416,7 @@ void load_main_chatbox(frame* frame, TextBox* box)
     if (!message) return;
 
     snprintf(message, len, "%s> %s",
-        box->users[index],
-        box->text[index]);
+        box->messages[index].user, box->messages[index].message);
 
     for (int i = 0; i < lines; i++) {
         for (int j = 0; j < w; j++) {

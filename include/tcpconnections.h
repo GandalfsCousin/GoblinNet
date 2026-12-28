@@ -33,6 +33,7 @@ typedef struct {
 
 
 int open_listening_port(char* port);
+void close_listening_port(int listenfd);
 void process_connections(int fdServer);
 void* listen_for_messages(void* arg);
 int connect_to_server(char* ip, char* port);

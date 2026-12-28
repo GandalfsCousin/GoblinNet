@@ -80,6 +80,7 @@ void host_controller(ChatInfo* chatroom, frame* front, frame* back)
                 add_message(history, buffer, "Csmit863");
 
                 if (strncmp(buffer, "q", 1) == 0) {
+                    close_listening_port(chatroom->serverFD);
                     break;
                 } 
 

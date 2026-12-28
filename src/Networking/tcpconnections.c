@@ -52,6 +52,11 @@ int open_listening_port(char* port)
 }
 
 
+void close_listening_port(int listenfd)
+{
+    close(listenfd);
+}
+
 
 /**
  * Main thread function to listen to Goblin Net Port for messages

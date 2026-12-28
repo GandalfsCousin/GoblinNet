@@ -372,12 +372,17 @@ void load_chat_border(frame* frame)
 
         frame->matrix[h-1][x].c = '~';
         frame->matrix[h-1][x].fg = colour;
+
+        frame->matrix[h-3][x].c = '~';
+        frame->matrix[h-3][x].fg = colour;
     }
 
     frame->matrix[0][0].c = '+';
     frame->matrix[0][w-1].c = '+';
     frame->matrix[h-1][0].c = '+';
     frame->matrix[h-1][w-1].c = '+';
+    frame->matrix[h-3][0].c = '+';
+    frame->matrix[h-3][w-1].c = '+';
 
     frame->changed = true;
 }
@@ -399,35 +404,85 @@ void load_main_chatbox(frame* frame, TextBox* box)
 {
     if (box->size == 0) return;
 
-    int index = (box->tail - 1 + box->maxSize) % box->maxSize;
-
-    int line = 2;
     int w = frame->width - 4;
+    int top = 2;
+    int bottom = frame->height - 2;
+    int available = bottom - top + 1;
 
-    int messageLen = strlen(box->messages[index].message);
-    int userLen = strlen(box->messages[index].user) + 2;
-    int totalLen = messageLen + userLen;
+    if (w <= 0 || available <= 0) return;
 
-    int lines = (totalLen + w - 1) / w;
+    // Calculate total number of lines in history
+    int totalLines = 0;
 
-    size_t len = totalLen + 1;
-    char* message = malloc(len);
+    for (int m = 0; m < box->size; m++) {
 
-    if (!message) return;
+        int index = (box->head + m) % box->maxSize;
 
-    snprintf(message, len, "%s> %s",
-        box->messages[index].user, box->messages[index].message);
+        int userLen = strlen(box->messages[index].user) + 2;
+        int messageLen = strlen(box->messages[index].message);
 
-    for (int i = 0; i < lines; i++) {
-        for (int j = 0; j < w; j++) {
-            int index = i * w + j;
+        int length = userLen + messageLen;
 
-            frame->matrix[i + line][j + 2].c =
-                (index < totalLen) ? message[index] : ' ';
-        }
+        totalLines += (length + w - 1) / w;
     }
 
-    free(message);
+    int line;
+    if (totalLines <= available) {
+        // attach to the top
+        line = top;
+    } else {
+        line = bottom - totalLines + 1;
+    }
+
+    // Start at oldest message
+    int index = box->head;
+
+    for (int m = 0; m < box->size; m++) {
+
+        char* user = box->messages[index].user;
+        char* msg = box->messages[index].message;
+
+        if (!user || !msg) {
+            index = (index + 1) % box->maxSize;
+            continue;
+        }
+
+        int userLen = strlen(user) + 2;
+        int messageLen = strlen(msg);
+        int totalLen = userLen + messageLen;
+
+        char* message = malloc(totalLen + 1);
+        if (!message) return;
+
+        snprintf(message, totalLen + 1, "%s> %s", user, msg);
+
+        int lines = (totalLen + w - 1) / w;
+
+        for (int i = 0; i < lines; i++) {
+
+            int screenLine = line + i;
+
+            if (screenLine >= top && screenLine <= bottom) {
+
+                for (int j = 0; j < w; j++) {
+
+                    int pos = i * w + j;
+
+                    frame->matrix[screenLine][j + 2].c =
+                        (pos < totalLen) ? message[pos] : ' ';
+                }
+            }
+        }
+
+        free(message);
+
+        line += lines;
+        index = (index + 1) % box->maxSize;
+
+        // No more visible space
+        if (line > bottom) break;
+    }
+
     frame->changed = true;
 }
 

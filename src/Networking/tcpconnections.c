@@ -60,7 +60,7 @@ void close_listening_port(int listenfd)
 
 /**
  * Main thread function to listen to Goblin Net Port for messages
- * @param arg MUST pass in ThreadData*
+ * @param arg MUST pass in *
  */
 void* process_connections(void* arg)
 {
@@ -108,8 +108,7 @@ void* process_connections(void* arg)
 
         }
 
-        // send ping to client
-        dprintf(fd, "PING\n");
+        // Get new thread to handle just this client
         ThreadData* data = malloc(sizeof(ThreadData));
         data->fd = fd;
         data->queue = msgQueue;

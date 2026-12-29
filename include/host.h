@@ -21,26 +21,6 @@ typedef enum {
 } ChatMode;
 
 
-/// Struct holding all information related to the user
-typedef struct {
-    int uid;
-    char* name;
-    char* ip;
-    char* port;
-    int clientFD;
-} TextUserID;
-
-
-typedef struct {
-    TextUserID* hostID;
-    TextUserID** userIDs;
-    int userIDc;
-    int serverFD;
-    char* name;
-    char* password;
-} ChatInfo;
-
-
 void host_establish_chat(char*, frame*, frame*);
 void host_controller(ChatInfo*, frame*, frame*);
 

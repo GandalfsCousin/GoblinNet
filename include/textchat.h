@@ -13,6 +13,27 @@
 #include <errno.h>
 
 
+
+/// Struct holding all information related to the user
+typedef struct {
+    int uid;
+    char* name;
+    char* ip;
+    char* port;
+    int clientFD;
+} TextUserID;
+
+
+typedef struct {
+    TextUserID* hostID;
+    TextUserID** userIDs;
+    int userIDc;
+    int serverFD;
+    char* name;
+    char* password;
+} ChatInfo;
+
+
 typedef struct {
     char* message;
     char* user;

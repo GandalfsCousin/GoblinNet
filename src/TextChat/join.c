@@ -9,22 +9,54 @@ void join_establish_chat(char* name, frame* front, frame* back)
     // Join here
     int fd = connect_to_server("localhost", "8877");
 
-    dprintf(fd, "penis");
-    
+    dprintf(fd, "I AM %s", name);
+
+    join_controller(front, back, fd);
 }
 
 // Controller for in chat (main loop)
-void join_controller(frame* front, frame* back)
+void join_controller(frame* front, frame* back, int fd)
 {
     // get chat UI up
     render_screen(SCREEN_CHAT, back);
+
+    // get chatbox
+    TextBox* history = create_textbox();
+
+    // cheeky place to set up listening thread and thread
+    TextBox* queueMessages = create_textbox();
+    IncMsgQ* msgQueue = malloc(sizeof(IncMsgQ));
+    msgQueue->messages = queueMessages;
+    msgQueue->newMsg = false;
+    
+    // Sets up the lock
+    if (pthread_mutex_init(&msgQueue->lock, NULL) != 0) {
+        perror("pthread_mutex_init");
+        return;
+    }
+
+    // set uo listening on the FD
+    ThreadData* data = malloc(sizeof(ThreadData));
+    data->fd = fd;
+    data->queue = msgQueue;
+    pthread_t threadID;
+
+    pthread_create(&threadID, NULL, listen_for_messages, data);
+    pthread_detach(threadID);
+    
+
+    ChatMode mode = CHAT_COMMAND;
+
+    char input[256] = {0};
+    size_t inputLen = 0;
+
+    int cusorClock = 0;
+    bool cursor = false;
 
     // Setting up poll to get char inputs read
     struct pollfd pfd;
     pfd.fd = STDIN_FILENO;
     pfd.events = POLLIN;
-
-    char buffer[256];
 
     while (true) {
         int ret = poll(&pfd, 1, 12);
@@ -36,36 +68,96 @@ void join_controller(frame* front, frame* back)
             break;
         }
 
-        // Poll returns valid information
+        // heyboard input
         if (ret > 0 && (pfd.revents & POLLIN)) {
-            // input so command in
+            
+            char buffer[256];
 
             ssize_t bytes_read = read(STDIN_FILENO, buffer, sizeof(buffer) - 1);
 
-            if (bytes_read > 0) {
-                // Okay, this is where to actually use the command, will do it like BTOP
-                // where you have single letters to do certain tasks
+            if (bytes_read <= 0) break;
+            
+            buffer[bytes_read] = '\0';
 
-                buffer[bytes_read] = '\0';
+            char c = buffer[0];
 
-                // any incoming messages?
-                // forward to others & display in back 
-
-                // Update display
-
-                if (strncmp(buffer, "q", 1) == 0) {
+            if (mode == CHAT_COMMAND) {
+                if (c == '\n' || c == '\r') {
+                    mode = CHAT_TYPING;
+                    inputLen = 0;
+                    input[0] = '\0';
+                }
+                else if (c == 'q') {
+                    // EXIT
                     break;
-                } 
+                }
+            } else if (mode == CHAT_TYPING) {
+                if (c == '\n' || c == '\r') {
+                    // Exit chat and send message
+                    if (inputLen > 0) {
+                        add_message(history, input, "You");
 
-            } else {
-                break;
+                        dprintf(fd, "%s", input);
+                    }
+
+                    inputLen = 0;
+                    input[0] = '\0';
+
+                    // clear buffer
+                    render_input_box(back, input, back->width-2, back->height - 2, 2, false);
+
+                    mode = CHAT_COMMAND;
+                }
+                else if (c == 127 || c == '\b') {
+
+                    if (inputLen > 0) {
+                        input[--inputLen] = '\0';
+                    }
+
+                }
+                else if (inputLen < sizeof(input) - 1) {
+
+                    input[inputLen++] = c;
+                    input[inputLen] = '\0';
+
+                }
+            
             }
-
+            
         } 
 
-        // Update the tui
+        // Check to see if any new messages
+        pthread_mutex_lock(&msgQueue->lock);
+
+        if (msgQueue->newMsg) {
+            Message* msg;
+
+            while ((msg = get_first_message(msgQueue->messages)) != NULL) {
+                add_message(history, msg->message, msg->user);
+            }
+
+            msgQueue->newMsg = false;
+        }
+
+        pthread_mutex_unlock(&msgQueue->lock);
+        
+
+        // Update chat history
+        load_main_chatbox(back, history);
+        
+        // Render current input if typing
+        if (mode == CHAT_TYPING) {
+            render_input_box(back, input, back->width-2, back->height - 2, 2, cursor);
+        }
+
         update_display(front, back);
 
+        cusorClock++;
+        if (cusorClock >= 80) {
+            cursor = !cursor;
+            cusorClock = 0;
+        }
     }
     // clean up chat room, send disconnect packet to all connected, go back to main menu.
+    close(fd);
 }

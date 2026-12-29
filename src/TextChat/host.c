@@ -114,7 +114,7 @@ void host_controller(ChatInfo* chatroom, frame* front, frame* back)
                     // Exit chat and send message
                     if (inputLen > 0) {
                         add_message(history, input, chatroom->hostID->name);
-
+                        
                         // Send message to connected clients here
                     }
 

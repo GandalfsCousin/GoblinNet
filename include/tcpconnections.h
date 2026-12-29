@@ -44,6 +44,7 @@ typedef struct {
 typedef struct {
     int fdServer;
     IncMsgQ* queue;
+    
 } ThreadServerInfo;
 
 

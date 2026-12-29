@@ -14,6 +14,6 @@
 
 
 void join_establish_chat(char* name, frame* front, frame* back);
-void join_controller(frame* front, frame* back);
+void join_controller(frame*, frame*, int);
 
 #endif // JOIN_H

@@ -37,3 +37,19 @@ void add_message(TextBox* box, char* message, char* user)
     box->tail = (box->tail + 1) % box->maxSize;
     box->size++;
 }
+
+
+Message* get_first_message(TextBox* box)
+{
+    if (box->size == 0) {
+        // no more messages
+        return NULL;
+    }
+
+    Message* msg = &box->messages[box->head];
+
+    box->head = (box->head + 1) % box->maxSize;
+    box->size--;
+
+    return msg;
+}

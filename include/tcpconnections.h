@@ -23,19 +23,34 @@
 #include <ifaddrs.h>
 #include <stdbool.h>
 #include "error.h"
+#include "textchat.h"
 
+
+// Message queue to pass to incomming connections to pass messages into
+// 50 shouldddd be fine
+typedef struct {
+    TextBox* messages;
+    bool newMsg;
+    pthread_mutex_t lock;
+} IncMsgQ;
 
 /// Struct proteting all information for listening thread
 typedef struct {
-    int fdServer; ///< File descripter for the server port
     int fd; ///< File descripter for the listening port
-} ThreadData;
+    IncMsgQ* queue;
+} ThreadData;\
+
+// To pass into "process_connections()"
+typedef struct {
+    int fdServer;
+    IncMsgQ* queue;
+} ThreadServerInfo;
 
 
-int open_listening_port(char* port);
-void close_listening_port(int listenfd);
-void process_connections(int fdServer);
-void* listen_for_messages(void* arg);
+int open_listening_port(char*);
+void close_listening_port(int);
+void* process_connections(void*);
+void* listen_for_messages(void*);
 int connect_to_server(char* ip, char* port);
 
 

@@ -29,7 +29,7 @@ void host_establish_chat(char* name, frame* front, frame* back)
     chatInfo->userIDs = userIDs;
     chatInfo->userIDc = 1;
     chatInfo->serverFD = listedFD;
-    
+
     // Pass off info to host_controller
     host_controller(chatInfo, front, back);
 }
@@ -43,6 +43,26 @@ void host_controller(ChatInfo* chatroom, frame* front, frame* back)
     // get chatbox
     TextBox* history = create_textbox();
 
+    // cheeky place to set up listening thread and thread
+    TextBox* queueMessages = create_textbox();
+
+    IncMsgQ* msgQueue = malloc(sizeof(IncMsgQ));
+    msgQueue->messages = queueMessages;
+    msgQueue->newMsg = false;
+    
+    // Sets up the lock
+    if (pthread_mutex_init(&msgQueue->lock, NULL) != 0) {
+        perror("pthread_mutex_init");
+        return;
+    }
+
+    ThreadServerInfo* data = malloc(sizeof(ThreadServerInfo));
+    data->fdServer = chatroom->serverFD;
+    data->queue = msgQueue;
+    pthread_t threadID;
+    pthread_create(&threadID, NULL, process_connections, data);
+    pthread_detach(threadID);
+    
     ChatMode mode = CHAT_COMMAND;
 
     char input[256] = {0};
@@ -124,11 +144,25 @@ void host_controller(ChatInfo* chatroom, frame* front, frame* back)
             
         } 
 
-        // process_connections(chatroom->serverFD);
+        // Check to see if any new messages
+        pthread_mutex_lock(&msgQueue->lock);
+
+        if (msgQueue->newMsg) {
+            Message* msg;
+
+            while ((msg = get_first_message(msgQueue->messages)) != NULL) {
+                add_message(history, msg->message, msg->user);
+            }
+
+            msgQueue->newMsg = false;
+        }
+
+        pthread_mutex_unlock(&msgQueue->lock);
+
 
         // Update chat history
         load_main_chatbox(back, history);
-
+        
         // Render current input if typing
         if (mode == CHAT_TYPING) {
             render_input_box(back, input, back->width-2, back->height - 2, 2, cursor);

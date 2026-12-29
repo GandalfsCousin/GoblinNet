@@ -28,18 +28,9 @@ typedef struct {
     int tail;
 } TextBox;
 
-// pretty much the same with a mutex for thread saftey 
-typedef struct {
-    Message messages[50];
-    int head;
-    int tail;
-    int size;
-    pthread_mutex_t lock;
-} MessageQueue;
 
 TextBox* create_textbox();
 void add_message(TextBox* box, char* message, char* user);
-
-
+Message* get_first_message(TextBox* box);
 
 #endif // TEXTCHAT_H

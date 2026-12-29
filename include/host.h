@@ -9,6 +9,7 @@
 #include <poll.h>
 #include <errno.h>
 
+
 #include "tui.h"
 #include "textchat.h"
 #include "tcpconnections.h"
@@ -38,7 +39,6 @@ typedef struct {
     char* name;
     char* password;
 } ChatInfo;
-
 
 
 void host_establish_chat(char*, frame*, frame*);

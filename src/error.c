@@ -32,6 +32,6 @@ void exit_listen_port_error(char* port)
  */
 void exit_read_thread_error()
 {
-    fprintf(stderr, "Goblin Net: error recieiving message.\n");
+    // fprintf(stderr, "Goblin Net: error recieiving message.\n");
     pthread_exit((void*) EXIT_THREAD_READ_ERROR);
 }

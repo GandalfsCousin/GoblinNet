@@ -62,9 +62,13 @@ void close_listening_port(int listenfd)
  * Main thread function to listen to Goblin Net Port for messages
  * @param arg MUST pass in ThreadData*
  */
-void process_connections(int fdServer)
+void* process_connections(void* arg)
 {
-    // TODO make this a thread function
+    // Get stuff out of thread data package
+    int fdServer = (*(ThreadServerInfo*)arg).fdServer;
+    IncMsgQ* msgQueue = (*(ThreadServerInfo*)arg).queue;
+    free(arg);
+
     int fd;
     struct sockaddr_in fromAddr;
     socklen_t fromAddrSize;
@@ -89,15 +93,26 @@ void process_connections(int fdServer)
             fprintf(stderr, "Error getting hostname: %s\n",
                     gai_strerror(error));
         } else {
-            printf("Accepted connection from %s (%s), port %d\n",
+            char* msg = NULL;
+            if (asprintf(&msg,
+                    "Accepted connection from %s (%s), port %d\n",
                     inet_ntoa(fromAddr.sin_addr), hostname,
-                    ntohs(fromAddr.sin_port));
+                    ntohs(fromAddr.sin_port)) == -1) {
+                perror("asprintf");
+            }
+
+            pthread_mutex_lock(&msgQueue->lock);
+            add_message(msgQueue->messages, msg, "SERVER");
+            msgQueue->newMsg = true;
+            pthread_mutex_unlock(&msgQueue->lock);
+
         }
 
         // send ping to client
         dprintf(fd, "PING\n");
         ThreadData* data = malloc(sizeof(ThreadData));
         data->fd = fd;
+        data->queue = msgQueue;
         pthread_t threadID;
         pthread_create(&threadID, NULL, listen_for_messages, data);
         pthread_detach(threadID);
@@ -110,23 +125,35 @@ void process_connections(int fdServer)
  */
 void* listen_for_messages(void* arg)
 {
-    int fd = (*(ThreadData*)arg).fd;
-    free(arg);
+    ThreadData* data = (ThreadData*)arg;
+    int fd = data->fd;
+    IncMsgQ* msgQueue = data->queue;
+
+    free(data);
 
     char buffer[1024];
     ssize_t numBytesRead;
 
     // Repeatedly read data arriving from client
     while ((numBytesRead = read(fd, buffer, 1024)) > 0) {
-        // Print out to stdout
         // Note (int) numBytesRead is unsafe
-        dprintf(STDOUT_FILENO, "Message: %.*s\n", (int) numBytesRead, buffer);
-        fflush(stdout);
+        char* msg = malloc(numBytesRead + 2);
+        snprintf(msg, numBytesRead + 2, "%.*s\n", (int)numBytesRead, buffer);
+        // need to malloc check
+        pthread_mutex_lock(&msgQueue->lock);
+        add_message(msgQueue->messages, msg, "TEMP");
+        msgQueue->newMsg = true;
+        pthread_mutex_unlock(&msgQueue->lock);
     }
     // error or EOF - client disconnected
 
+    pthread_mutex_lock(&msgQueue->lock);
+    add_message(msgQueue->messages, "User has left the chat", "SERVER");
+    msgQueue->newMsg = true;
+    pthread_mutex_unlock(&msgQueue->lock);
+
     if (numBytesRead < 0) {
-        // Error code got
+        // Error code got UNGRACEFUL EXIT
         exit_read_thread_error();
     }
 

@@ -406,7 +406,7 @@ void load_main_chatbox(frame* frame, TextBox* box)
 
     int w = frame->width - 4;
     int top = 2;
-    int bottom = frame->height - 2;
+    int bottom = frame->height - 4;
     int available = bottom - top + 1;
 
     if (w <= 0 || available <= 0) return;

@@ -23,5 +23,6 @@ typedef enum {
 
 void host_establish_chat(char*, frame*, frame*);
 void host_controller(ChatInfo*, frame*, frame*);
+void send_to_all_connected(ChatInfo*, char*);
 
 #endif // HOST_H

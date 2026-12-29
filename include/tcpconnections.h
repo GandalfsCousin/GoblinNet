@@ -38,13 +38,14 @@ typedef struct {
 typedef struct {
     int fd; ///< File descripter for the listening port
     IncMsgQ* queue;
+    TextUserID* user;
 } ThreadData;\
 
 // To pass into "process_connections()"
 typedef struct {
     int fdServer;
     IncMsgQ* queue;
-    
+    ChatInfo* chat;
 } ThreadServerInfo;
 
 

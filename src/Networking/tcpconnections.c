@@ -60,20 +60,21 @@ void close_listening_port(int listenfd)
 
 /**
  * Main thread function to listen to Goblin Net Port for messages
- * @param arg MUST pass in *
+ * @param arg MUST pass in *ThreadServerInfo
  */
 void* process_connections(void* arg)
 {
     // Get stuff out of thread data package
     int fdServer = (*(ThreadServerInfo*)arg).fdServer;
     IncMsgQ* msgQueue = (*(ThreadServerInfo*)arg).queue;
+    ChatInfo* chatRoom = (*(ThreadServerInfo*)arg).chat;
     free(arg);
 
     int fd;
     struct sockaddr_in fromAddr;
     socklen_t fromAddrSize;
 
-    // Repeatedly accept connections and process data (capitalise)
+    // Repeatedly accept connections 
     while (1) {
         fromAddrSize = sizeof(struct sockaddr_in);
         // Block, waiting for a new connection. (fromAddr will be populated
@@ -108,10 +109,26 @@ void* process_connections(void* arg)
 
         }
 
+        // Make new user ID
+        TextUserID* user = malloc(sizeof(TextUserID));
+        user->clientFD = fd;
+
+        // Put user in chatroom
+        if (chatRoom->userIDc < 10) {
+            // This is bad as if people leave it wont remove them, fine for now
+            chatRoom->userIDs[chatRoom->userIDc] = user;
+            chatRoom->userIDc++;
+        }
+        else{
+            //! Should send back a full message
+            return;
+        }
+
         // Get new thread to handle just this client
         ThreadData* data = malloc(sizeof(ThreadData));
         data->fd = fd;
         data->queue = msgQueue;
+        data->user = user;
         pthread_t threadID;
         pthread_create(&threadID, NULL, listen_for_messages, data);
         pthread_detach(threadID);

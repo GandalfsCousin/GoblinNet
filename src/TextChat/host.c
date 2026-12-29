@@ -27,7 +27,7 @@ void host_establish_chat(char* name, frame* front, frame* back)
     TextUserID** userIDs = malloc(10*sizeof(TextUserID*)); // only allow max 10 connections
     chatInfo->hostID = hostID;
     chatInfo->userIDs = userIDs;
-    chatInfo->userIDc = 1;
+    chatInfo->userIDc = 0; 
     chatInfo->serverFD = listedFD;
 
     // Pass off info to host_controller
@@ -59,6 +59,7 @@ void host_controller(ChatInfo* chatroom, frame* front, frame* back)
     ThreadServerInfo* data = malloc(sizeof(ThreadServerInfo));
     data->fdServer = chatroom->serverFD;
     data->queue = msgQueue;
+    data->chat = chatroom;
     pthread_t threadID;
     pthread_create(&threadID, NULL, process_connections, data);
     pthread_detach(threadID);
@@ -116,6 +117,7 @@ void host_controller(ChatInfo* chatroom, frame* front, frame* back)
                         add_message(history, input, chatroom->hostID->name);
                         
                         // Send message to connected clients here
+                        send_to_all_connected(chatroom, input);
                     }
 
                     inputLen = 0;
@@ -178,4 +180,11 @@ void host_controller(ChatInfo* chatroom, frame* front, frame* back)
     }
     // clean up chat room, send disconnect packet to all connected, go back to main menu.
     close_listening_port(chatroom->serverFD);
+}
+
+void send_to_all_connected(ChatInfo* chatroom, char* message)
+{
+    for (int i = 0; i < chatroom->userIDc; i++) {
+        dprintf(chatroom->userIDs[i]->clientFD, message);
+    }
 }

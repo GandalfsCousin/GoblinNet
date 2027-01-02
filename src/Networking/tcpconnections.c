@@ -121,7 +121,7 @@ void* process_connections(void* arg)
         }
         else{
             //! Should send back a full message
-            return;
+            continue;
         }
 
         // Get new thread to handle just this client

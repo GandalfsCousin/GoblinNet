@@ -13,6 +13,9 @@
 #include <stdlib.h>
 #include "theme.h"
 #include "textchat.h"
+#include <signal.h>
+
+extern volatile sig_atomic_t resized;
 
 typedef enum {
     SCREEN_MAIN_MENU,
@@ -51,6 +54,7 @@ typedef struct {
 struct winsize* display_init();
 void display_cleanup();
 void update_display(frame*, frame*);
+void resize_frame(frame*, int, int);
 bool cellcmp(cell*, cell*);
 bool cmdscmp(cell*, cell*);
 cell default_cell();

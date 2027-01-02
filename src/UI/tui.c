@@ -100,6 +100,54 @@ void update_display(frame* front, frame* back)
 }
 
 
+void resize_frame(frame* frame, int width, int height)
+{
+    if (width <= 0 || height <= 0) return;
+
+    // Allocate new matrix
+    cell** newMatrix = malloc(height * sizeof(cell*));
+
+    if (newMatrix == NULL) {
+        perror("malloc");
+        return;
+    }
+
+    // Allocate each row
+    for (int i = 0; i < height; i++) {
+        newMatrix[i] = malloc(width * sizeof(cell));
+
+        if (newMatrix[i] == NULL) {
+            perror("malloc");
+
+            // Free partially allocated matrix
+            for (int j = 0; j < i; j++) {
+                free(newMatrix[j]);
+            }
+
+            free(newMatrix);
+            return;
+        }
+
+        for (int j = 0; j < width; j++) {
+            newMatrix[i][j] = default_cell();
+        }
+    }
+
+    // Free old matrix
+    for (int i = 0; i < frame->height; i++) {
+        free(frame->matrix[i]);
+    }
+
+    free(frame->matrix);
+
+    // Assign new matrix and dimensions
+    frame->matrix = newMatrix;
+    frame->width = width;
+    frame->height = height;
+    frame->changed = true;
+}
+
+
 bool cellcmp(cell* c1, cell* c2)
 {
     if (c1->c != c2->c) {

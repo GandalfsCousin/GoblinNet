@@ -29,9 +29,13 @@
 #include "host.h"
 #include "join.h"
 
+volatile sig_atomic_t resized = 0;
+
+
 // Prototypes 
 //* Tmp, will move to other files later most likely, need a slim main
 char* parse_cli(int argc, char** argv);
+void handle_resize(int sig);
 
 
 int main(int argc, char** argv)
@@ -44,6 +48,12 @@ int main(int argc, char** argv)
         display_cleanup();
         return EXIT_FAILURE;
     }
+
+    struct sigaction sa = {0};
+    sa.sa_handler = handle_resize;
+    sigemptyset(&sa.sa_mask);
+
+    sigaction(SIGWINCH, &sa, NULL);
 
     frame front = {.width = window->ws_col, .height = window->ws_row, .changed = false};
     front.matrix = malloc(front.height * sizeof(cell*));
@@ -119,6 +129,24 @@ int main(int argc, char** argv)
         // Update the tui
         update_display(&front, &back);
 
+        // check for resize
+        if (resized) {
+            resized = 0;
+
+            struct winsize ws;
+
+            if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0) {
+
+                resize_frame(&back, ws.ws_col, ws.ws_row);
+                resize_frame(&front, ws.ws_col, ws.ws_row);
+
+                clear_frame(&back);
+                update_display(&front, &back);
+
+                render_screen(SCREEN_MAIN_MENU, &back);
+                update_display(&front, &back);
+            }
+        }
     }
 
     display_cleanup();
@@ -154,4 +182,11 @@ char* parse_cli(int argc, char** argv)
     }
 
     return userName;
+}
+
+
+void handle_resize(int sig)
+{
+    (void)sig;
+    resized = 1;
 }

@@ -126,7 +126,6 @@ void host_controller(ChatInfo* chatroom, frame* front, frame* back)
                     // clear buffer
                     render_input_box(back, input, back->width-2, back->height - 2, 2, false);
 
-                    mode = CHAT_COMMAND;
                 }
                 else if (c == 127 || c == '\b') {
 
@@ -134,6 +133,15 @@ void host_controller(ChatInfo* chatroom, frame* front, frame* back)
                         input[--inputLen] = '\0';
                     }
 
+                }
+                else if (c == 27 || c == '\033') {
+                    mode = CHAT_COMMAND;
+                    
+                    inputLen = 0;
+                    input[0] = '\0';
+
+                    // clear buffer
+                    render_input_box(back, input, back->width-2, back->height - 2, 2, false);
                 }
                 else if (inputLen < sizeof(input) - 1) {
 

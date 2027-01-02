@@ -1,4 +1,4 @@
-#include "host.h"
+#include "join.h"
 
 // Entry point from main, creates the network backend putting it in struct
 void join_establish_chat(char* name, frame* front, frame* back)

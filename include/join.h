@@ -10,6 +10,7 @@
 #include <errno.h>
 
 #include "tui.h"
+#include "host.h"
 #include "tcpconnections.h"
 
 
